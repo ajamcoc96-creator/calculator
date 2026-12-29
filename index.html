@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ماشین‌حساب</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Tahoma,sans-serif}
+  body{background:#0f0e17;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  .calc{background:#1e1c2e;border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:18px;width:100%;max-width:340px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .screen{background:#14121f;border-radius:16px;padding:18px 16px;text-align:left;direction:ltr;margin-bottom:16px;min-height:90px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+  .hist{font-size:14px;color:#848e9c;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .result{font-size:36px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+  .result.err{color:#ff6b6b;font-size:22px}
+  .btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  button{border:none;border-radius:14px;height:56px;font-size:20px;font-weight:700;cursor:pointer;color:#fff;background:#2a2a3d;transition:all .1s;font-family:inherit}
+  button:active{transform:scale(.94)}
+  button.op{background:#3a3a5c;color:#b8b8ff}
+  button.fn{background:#4a2a3a;color:#ff8fab;font-size:16px}
+  button.eq{background:linear-gradient(135deg,#667eea,#764ba2);grid-column:span 2;font-size:24px}
+  button.zero{grid-column:span 2}
+</style>
+</head>
+<body>
+
+<div class="calc">
+  <div class="screen">
+    <div class="hist" id="hist"></div>
+    <div class="result" id="res">0</div>
+  </div>
+  <div class="btns">
+    <button class="fn" data-a="clear">AC</button>
+    <button class="fn" data-a="del">⌫</button>
+    <button class="op" data-v="%">%</button>
+    <button class="op" data-v="/">÷</button>
+
+    <button data-v="7">7</button>
+    <button data-v="8">8</button>
+    <button data-v="9">9</button>
+    <button class="op" data-v="*">×</button>
+
+    <button data-v="4">4</button>
+    <button data-v="5">5</button>
+    <button data-v="6">6</button>
+    <button class="op" data-v="-">−</button>
+
+    <button data-v="1">1</button>
+    <button data-v="2">2</button>
+    <button data-v="3">3</button>
+    <button class="op" data-v="+">+</button>
+
+    <button class="zero" data-v="0">0</button>
+    <button data-v=".">.</button>
+    <button class="eq" data-a="eq">=</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var cur = '0', prev = '', op = '', done = false;
+  var resEl = document.getElementById('res');
+  var histEl = document.getElementById('hist');
+
+  function update() {
+    resEl.className = 'result';
+    resEl.textContent = cur;
+    histEl.textContent = prev && op ? prev + ' ' + op : '';
+  }
+
+  function digit(d) {
+    if (done) { cur = d; done = false; }
+    else if (cur === '0') cur = d;
+    else if (cur.replace('.','').length < 12) cur += d;
+    update();
+  }
+
+  function dot() {
+    if (done) { cur = '0.'; done = false; }
+    else if (cur.indexOf('.') === -1) cur += '.';
+    update();
+  }
+
+  function setOp(o) {
+    if (op && !done) calc();
+    prev = cur;
+    op = o;
+    done = false;
+    cur = '0';
+    histEl.textContent = prev + ' ' + o;
+  }
+
+  function calc() {
+    if (!op || prev === '') return;
+    var a = parseFloat(prev), b = parseFloat(cur), r;
+    if (op === '+') r = a + b;
+    else if (op === '-') r = a - b;
+    else if (op === '*') r = a * b;
+    else if (op === '/') {
+      if (b === 0) { showErr('تقسیم بر صفر'); return; }
+      r = a / b;
+    }
+    else if (op === '%') r = a % b;
+    r = Math.round(r * 1e10) / 1e10;
+    histEl.textContent = prev + ' ' + op + ' ' + cur + ' =';
+    cur = String(r);
+    prev = ''; op = ''; done = true;
+    resEl.textContent = cur;
+  }
+
+  function showErr(msg) {
+    resEl.textContent = msg;
+    resEl.className = 'result err';
+    cur = '0'; prev = ''; op = ''; done = false;
+    setTimeout(function(){ update(); }, 1500);
+  }
+
+  function clearAll() {
+    cur = '0'; prev = ''; op = ''; done = false;
+    update();
+  }
+
+  function del() {
+    if (done) { clearAll(); return; }
+    cur = cur.length > 1 ? cur.slice(0, -1) : '0';
+    update();
+  }
+
+  document.querySelector('.btns').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    var a = b.dataset.a, v = b.dataset.v;
+    if (a === 'clear') clearAll();
+    else if (a === 'del') del();
+    else if (a === 'eq') calc();
+    else if (v === '.') dot();
+    else if (['+','-','*','/','%'].indexOf(v) !== -1) setOp(v);
+    else if (v !== undefined) digit(v);
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
